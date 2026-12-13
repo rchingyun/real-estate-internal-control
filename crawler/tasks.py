@@ -3,8 +3,6 @@ General-purpose Celery tasks.
 
 WebCrawler Pipeline:
 - tasks_WebCrawler_real_estate.py
-- tasks_WebCrawler_cpi.py
-- tasks_WebCrawler_hpi.py
 """
 # 從 worker.py 匯入 Celery app 實例
 # 所有的 task 都要透過 app 來註冊, 才能被 Celery worker 識別

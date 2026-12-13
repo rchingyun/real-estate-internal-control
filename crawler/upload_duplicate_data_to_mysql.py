@@ -1,27 +1,29 @@
+"""Report duplicate rows in MySQL tables with configured key and value columns."""
+
 from sqlalchemy import text
 
 from crawler.upload_data_to_mysql import create_db_engine
 
 
-CHECKS = {
-    "housing_price_index": {
-        "keys": ["period", "region"],
-        "values": ["housing_price_index"],
-    },
-    "cpi": {
-        "keys": ["period"],
-        "values": ["cpi_index"],
-    },
-    "hpi": {
-        "keys": ["period", "region"],
-        "values": [
-            "housing_price_index",
-            "cpi_index",
-            "cpi_2016_base100",
-            "real_hpi",
-        ],
-    },
-}
+# CHECKS = {
+#     "housing_price_index": {
+#         "keys": ["period", "region"],
+#         "values": ["housing_price_index"],
+#     },
+#     "cpi": {
+#         "keys": ["period"],
+#         "values": ["cpi_index"],
+#     },
+#     "hpi": {
+#         "keys": ["period", "region"],
+#         "values": [
+#             "housing_price_index",
+#             "cpi_index",
+#             "cpi_2016_base100",
+#             "real_hpi",
+#         ],
+#     },
+# }
 
 
 def main():
