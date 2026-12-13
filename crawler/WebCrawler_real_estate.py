@@ -34,9 +34,11 @@ print("Extracted directory:", EXTRACTED_DIR)
 
 # A = 不動產買賣
 # B = 預售屋買賣
+# C = 不動產租賃
 TARGET_TYPES = {
     "a": "不動產買賣",
-    "b": "預售屋買賣",}
+    "b": "預售屋買賣",
+    "c": "不動產租賃"}
 
 # 1. Download (下載檔案預設存到 RAW_DIR)
 def download_season(
@@ -111,16 +113,13 @@ def download_season(
 # 2. Extract (解壓縮預設使用 EXTRACTED_DIR 中的.zip檔案)
 def extract_season(zip_path, extract_dir=EXTRACTED_DIR):
     """
-    解壓縮指定季度交易資料 ZIP
-    Only extract:
+    extract 指定季度交易資料 ZIP:
     - manifest.csv: 資料清單
     - schema: 欄位定義
     - *_lvr_land_a.csv: 不動產買賣主檔及相關資料
     - *_lvr_land_b.csv: 預售屋買賣主檔及相關資料
+    - *_lvr_land_c.csv: 不動產租賃主檔及相關資料
     保留主檔，使用字串包含判斷，因此包含相關建物、土地、車位等資料
-
-    Avoid to extract:
-    - *_lvr_land_c.csv
     """
     # 依季度建立解壓縮資料夾
     zip_path = Path(zip_path)
@@ -162,10 +161,14 @@ def extract_season(zip_path, extract_dir=EXTRACTED_DIR):
             # 預售屋買賣 B
             is_land_b = "_lvr_land_b" in filename
 
+            # 不動產租賃 C
+            is_land_c = "_lvr_land_c" in filename
+
             if (is_manifest
                 or is_schema
                 or is_land_a
-                or is_land_b):
+                or is_land_b
+                or is_land_c):
 
                 zip_ref.extract(member, extract_dir)
 
@@ -184,7 +187,7 @@ def identify_files(extract_dir):
     2. schema
     3. 不動產買賣 A
     4. 預售屋買賣 B
-    暫不處理：C（不動產租賃）
+    5. 不動產租賃 C
     """
 
     extract_dir = Path(extract_dir)
@@ -192,7 +195,8 @@ def identify_files(extract_dir):
         "manifest": None,
         "schema": [],
         "land_a": [],
-        "land_b": []}
+        "land_b": [],
+        "land_c": []}
 
     csv_files = list(extract_dir.rglob("*.csv"))
 
@@ -217,6 +221,10 @@ def identify_files(extract_dir):
         # 預售屋買賣
         elif "_lvr_land_b" in filename:
             result["land_b"].append(file)
+
+        # 不動產租賃
+        elif "_lvr_land_c" in filename:
+            result["land_c"].append(file)
 
     return result
 
@@ -249,6 +257,14 @@ def validate_files(files, season):
     print(
         f"預售屋買賣 B："
         f"{len(files['land_b'])} 份")
+
+    # Land C
+    if not files["land_c"]:
+        print("X 找不到不動產租賃 C")
+        return False
+    print(
+        f"不動產租賃 C："
+        f"{len(files['land_c'])} 份")
 
     # Schema
     if not files["schema"]:
