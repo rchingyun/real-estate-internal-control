@@ -27,7 +27,7 @@ services:  # 定義服務(此份檔案中包含 RabbitMQ 與 Flower 兩個服務
     depends_on:
       - rabbitmq                           # 確保 RabbitMQ 先啟動後，Flower 再啟動
     networks:
-      - real_estate_mortage_mysql_network        # 將服務加入 real_estate_mortage_mysql_network 網路
+      - real_estate_mortage_mysql_network     # 將服務加入 real_estate_mortage_mysql_network 網路
 
 networks:
   real_estate_mortage_mysql_network:          # 定義一個名為 real_estate_mortage_mysql_network 的自訂網路，方便服務間互相連線
