@@ -5,25 +5,52 @@ import pandas as pd  # 用來處理資料表（DataFrame）
 from loguru import logger  # 日誌工具，用來輸出 log 訊息
 from sqlalchemy import URL, create_engine, text  # 建立資料庫連線的工具（SQLAlchemy）
 
-from crawler.config import (
-    MYSQL_HOST,
-    MYSQL_PORT,
-    MYSQL_ACCOUNT,
-    MYSQL_PASSWORD,
-    MYSQL_DATABASE,
-)
+try:
+    from .config import (
+        MYSQL_HOST,
+        MYSQL_PORT,
+        MYSQL_ACCOUNT,
+        MYSQL_PASSWORD,
+        MYSQL_DATABASE,)
+    
+except ImportError:
+    from config import (
+        MYSQL_HOST,
+        MYSQL_PORT,
+        MYSQL_ACCOUNT,
+        MYSQL_PASSWORD,
+        MYSQL_DATABASE,)
 
 # 專案根目錄
-PROJECT_DIR = Path(__file__).resolve().parent.parent
+PROJECT_DIR = Path(__file__).resolve().parents[2]
 
 # 資料輸出位置一致
-PROCESSED_DIR = PROJECT_DIR / "processed"
+PROCESSED_DIR = PROJECT_DIR / "data" / "processed"
 
 # 只列出已確認的資料檔案
 DATASETS = {
     "housing_txn_qtr": PROCESSED_DIR / "residential_transactions_quarterly.csv",
+    "jcic_mtg_region": PROCESSED_DIR / "jcic_mortgage_by_region.csv",
+    "jcic_mtg_inst": PROCESSED_DIR / "jcic_mortgage_by_institution.csv",
+    "jcic_new_mtg_inst": PROCESSED_DIR / "jcic_new_mortgage_by_institution.csv"
 }
 
+from config import (
+    APP_ENV,
+    INI_PATH,
+    MYSQL_HOST,
+    MYSQL_PORT,
+    MYSQL_ACCOUNT,
+    MYSQL_DATABASE,
+)
+
+logger.info(f"APP_ENV: {APP_ENV}")
+logger.info(f"INI_PATH: {INI_PATH}")
+logger.info(f"INI exists: {INI_PATH.exists()}")
+logger.info(f"MYSQL_HOST: {MYSQL_HOST}")
+logger.info(f"MYSQL_PORT: {MYSQL_PORT}")
+logger.info(f"MYSQL_ACCOUNT: {MYSQL_ACCOUNT}")
+logger.info(f"MYSQL_DATABASE: {MYSQL_DATABASE}")
 
 def create_db_engine():
     """使用 crawler.config 的設定建立 MySQL 連線
@@ -37,70 +64,70 @@ def create_db_engine():
         password=MYSQL_PASSWORD,
         host=MYSQL_HOST,
         port=MYSQL_PORT,
-        database=MYSQL_DATABASE,
-    )
+        database=MYSQL_DATABASE,)
 
     return create_engine(
         url,
         pool_pre_ping=True,
-        pool_recycle=3600,
-    )
+        pool_recycle=3600,)
 
 def upload_csv(engine, table_name: str, file_path: Path):
-    """讀取 CSV 並匯入指定的 MySQL 資料表。"""
+
+    # 1. 檢查 CSV 檔案是否存在
     if not file_path.exists():
-        raise FileNotFoundError(f"找不到資料檔案：{file_path}")
+        raise FileNotFoundError(f"CSV file not found: {file_path}")
 
-    df = pd.read_csv(file_path)
+    # 2. 讀取 CSV
+    df = pd.read_csv(
+        file_path,
+        encoding="utf-8-sig")
 
-    # 確認 Python 讀取的欄位名稱與值皆正確
     logger.info(f"CSV columns: {df.columns.tolist()}")
 
-    # 僅住宅交易資料才檢查 transaction_type
-    if table_name == "housing_txn_qtr":
-        logger.info(
-            f"transaction_type values:\n"
-            f"{df['transaction_type'].value_counts(dropna=False)}")
-
-        logger.info(
-            f"transaction_type sample:\n"
-            f"{df[['period', 'municipality', 'transaction_type']].head(10)}")
-
+    # 3. 檢查資料是否為空
     if df.empty:
-        raise ValueError(f"資料檔案沒有資料：{file_path}")
+        raise ValueError(f"CSV file is empty: {file_path}")
 
+    # 4. 檢查是否有重複欄位
     if df.columns.duplicated().any():
-        raise ValueError(f"存在重複欄位：{file_path}")
+        raise ValueError(f"Duplicate columns found: {df.columns.tolist()}")
 
-    logger.info(
-        f"準備匯入 {table_name}："
-        f"{len(df)} rows，{len(df.columns)} columns"
-    )
-
+    # 5. 檢查住宅交易資料的必要欄位
     if table_name == "housing_txn_qtr":
-        logger.info(
-            f"準備寫入 MySQL 的 transaction_type：\n"
-            f"{df['transaction_type'].value_counts(dropna=False)}"
-        )
+
+        required_columns = [
+            "period",
+            "municipality",
+            "transaction_type"]
+
+        missing_columns = [
+            col for col in required_columns
+            if col not in df.columns]
+
+        if missing_columns:
+            raise ValueError(
+                f"Missing required columns: {missing_columns}")
+
+        # 6. 額外檢查住宅交易資料
+        logger.info(df["transaction_type"].value_counts(dropna=False))
 
         logger.info(
-            f"transaction_type NULL 數量："
-            f"{df['transaction_type'].isna().sum()}"
-        )
+            df[["period", "municipality", "transaction_type"]].head(10))
 
-    # append 資料表，不影響 housing_txn_qtr 原本匯入方式
+        logger.info(
+            f"Missing transaction_type: "
+            f"{df['transaction_type'].isna().sum()}")
+
+    # 7. 寫入 MySQL
     df.to_sql(
         name=table_name,
         con=engine,
         if_exists="append",
         index=False,
-        chunksize=1000,
-        method="multi",
-    )
+        chunksize=500,
+        method="multi")
 
-    logger.success(
-        f"{table_name} 匯入完成，共 {len(df)} rows"
-    )
+    logger.success(f"Uploaded {len(df)} rows to {table_name}")
 
 
 def main():
@@ -122,7 +149,7 @@ def main():
         raise
 
     finally:
-        engine.dispose()
+        engine.dispose()  # 釋放資料庫連線資源
 
 
 if __name__ == "__main__":

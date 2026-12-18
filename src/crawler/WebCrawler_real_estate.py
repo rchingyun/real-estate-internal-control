@@ -298,7 +298,7 @@ def current_complete_quarter():
 
 
 # 6. Run Real Estate ETL pipeline: Download → Extract → Identify → Validate
-def run_pipeline(
+def run_real_estate_pipeline_etl(
     start_year=105,
     start_quarter=1,
     end_year=None,
@@ -388,4 +388,4 @@ def roc_quarter_to_period(year, quarter):
 
 
 if __name__ == "__main__":
-    run_pipeline(start_year=105)
+    run_real_estate_pipeline_etl(start_year=105)

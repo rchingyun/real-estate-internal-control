@@ -6,11 +6,11 @@ and transforms them into cleaned and processed datasets.
 
 Datasets:
 1-25: Mortgage Credit by Collateral Location
-(1-25 房貸擔保品所在地區別下的授信金額及利率統計表)
+(1-25 房貸擔保品所在地區別下的授信金額及利率統計表)jcic_mtg_region
 1-26: Mortgage Credit by Financial Institution
-(1-26 房貸往來金融機構類別下的授信金額及利率統計表)
+(1-26 房貸往來金融機構類別下的授信金額及利率統計表)jcic_mtg_inst
 1-30: New Mortgage Credit by Financial Institution
-(1-30 房貸往來金融機構類別下的新增授信金額及利率統計表)
+(1-30 房貸往來金融機構類別下的新增授信金額及利率統計表)jcic_new_mtg_inst
 
 Expected Outputs:
 
@@ -360,20 +360,20 @@ def validate_data(df, dataset_name):
     logging.info("Data quality summary")
     logging.info("---------------------")
 
-    logging.info(f"Dataset: {dataset_name}")
+    logging.info("Dataset: %s", dataset_name)
 
-    logging.info(f"Rows: {len(df):,}")
+    logging.info("Rows: %d", len(df))
 
-    logging.info(f"Columns: {len(df.columns)}")
+    logging.info("Columns: %d", len(df.columns))
 
-    logging.info(f"Duplicate rows: {duplicate_rows:,}")
+    logging.info("Duplicate rows: %d", duplicate_rows)
 
     if "report_month" in df.columns:
 
         logging.info(
-            "Reporting period: "
-            f"{df['report_month'].min()} to "
-            f"{df['report_month'].max()}")
+            "Reporting period: %s to %s",
+            df['report_month'].min(),
+            df['report_month'].max())
 
 
 # ==================================================
@@ -382,7 +382,7 @@ def validate_data(df, dataset_name):
 
 def clean_csv(raw_path, processed_path, dataset_name):
 
-    logging.info(f"Cleaning dataset: {dataset_name}")
+    logging.info("Cleaning dataset: %s", dataset_name)
 
     df = read_csv_with_encoding(raw_path)
 
@@ -403,7 +403,7 @@ def clean_csv(raw_path, processed_path, dataset_name):
         index=False,
         encoding="utf-8-sig")
 
-    logging.info(f"Processed data saved: {processed_path}")
+    logging.info("Processed data saved: %s", processed_path)
 
     return df
 
@@ -422,7 +422,7 @@ def run_crawler(dataset_key):
 
     logging.info("=" * 60)
 
-    logging.info(f"Starting: {config['description']}")
+    logging.info("Starting: %s", config["description"])
 
     logging.info("=" * 60)
 
@@ -435,7 +435,7 @@ def run_crawler(dataset_key):
         processed_path,
         dataset_key)
 
-    logging.info(f"Completed successfully: {dataset_key}")
+    logging.info("Completed successfully: %s", dataset_key)
 
     return df
 
@@ -458,11 +458,9 @@ def main():
 
             successful_datasets.append(dataset_key)
 
-        except Exception as error:
+        except Exception:  # pylint: disable=broad-exception-caught
 
-            logging.exception(
-                f"Crawler failed: {dataset_key}"
-            )
+            logging.exception("Crawler failed: %s", dataset_key)
 
             failed_datasets.append(dataset_key)
 
@@ -472,20 +470,21 @@ def main():
     logging.info("JCIC ETL PIPELINE SUMMARY")
 
     logging.info("=" * 60)
-
-    logging.info(f"Successful datasets: {len(successful_datasets)}")
+    
+    # 記錄成功與失敗的資料集
+    logging.info("Successful datasets: %d", len(successful_datasets))
 
     for dataset in successful_datasets:
 
-        logging.info(f"SUCCESS: {dataset}")
+        logging.info("SUCCESS: %s", dataset)
 
-    logging.info(f"Failed datasets: {len(failed_datasets)}")
+    logging.info("Failed datasets: %d", len(failed_datasets))
 
     for dataset in failed_datasets:
 
-        logging.error(f"FAILED: {dataset}")
+        logging.error("FAILED: %s", dataset)
 
-    if failed_datasets:
+    if failed_datasets:  # 如果有資料集失敗，則觸發 RuntimeError
 
         raise RuntimeError(
             "Some JCIC datasets failed. "

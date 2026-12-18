@@ -4,8 +4,8 @@ import os
 import configparser
 from pathlib import Path
 
-# 專案根目錄：crawler/config.py 的上一層的上一層
-PROJECT_DIR = Path(__file__).resolve().parent.parent
+# 專案根目錄：crawler/config.py 的上一層的三層
+PROJECT_DIR = Path(__file__).resolve().parent.parent.parent
 INI_PATH = PROJECT_DIR / "local.ini"
 
 # 讀取 local.ini
@@ -38,7 +38,12 @@ if APP_ENV not in ("DEV", "DOCKER", "PRODUCTION"):
 # WORKER_ACCOUNT = os.environ.get("WORKER_ACCOUNT", "worker")
 WORKER_ACCOUNT = get_config("WORKER_ACCOUNT", "worker", APP_ENV)
 # WORKER_PASSWORD = os.environ.get("WORKER_PASSWORD", "worker")
-WORKER_PASSWORD = get_config("WORKER_PASSWORD", "worker", APP_ENV)
+WORKER_PASSWORD = get_config("WORKER_PASSWORD", "", APP_ENV)
+
+if not WORKER_PASSWORD:
+    raise ValueError(
+        "WORKER_PASSWORD is not set. "
+        "Please check your environment variables or local.ini.")
 
 # RabbitMQ 主機位址與通訊埠
 # 127.0.0.1 代表本機, 若 RabbitMQ 跑在 docker 內, 要改成對應的 host
@@ -58,3 +63,10 @@ MYSQL_PORT = int(get_config("MYSQL_PORT", "3307", APP_ENV))
 MYSQL_ACCOUNT = get_config("MYSQL_ACCOUNT", "root", APP_ENV)
 MYSQL_PASSWORD = get_config("MYSQL_PASSWORD", "", APP_ENV)
 MYSQL_DATABASE = get_config("MYSQL_DATABASE", "mydb", APP_ENV)
+
+# Validate MySQL password
+if not MYSQL_PASSWORD:
+    raise ValueError(
+        "MYSQL_PASSWORD is not set. "
+        "Please check your environment variables or local.ini."
+    )

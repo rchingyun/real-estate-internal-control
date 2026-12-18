@@ -4,9 +4,8 @@
 
 # 從 tasks.py 匯入 crawler 這個 Celery task 函式
 # 注意這裡不是直接呼叫函式, 而是把它當作「任務」送出去
-from crawler.tasks_WebCrawler_real_estate import run_real_estate_pipeline
-from crawler.tasks_WebCrawler_hpi import run_hpi_pipeline
-from crawler.tasks_WebCrawler_cpi import run_cpi_pipeline
+from tasks_WebCrawler_real_estate import run_real_estate_pipeline
+
 
 # .delay() 是 Celery 提供的快捷方法, 用來「非同步」派送任務
 # 寫 crawler.delay(x=0) 等同於 crawler.apply_async(kwargs={"x": 0})
